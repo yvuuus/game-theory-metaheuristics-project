@@ -1,0 +1,133 @@
+PS C:\Users\rog wephyrus\Desktop\PROJETtd ACO> .\execute.bat
+
+C:\Users\rog wephyrus\Desktop\PROJETtd ACO>python experiments.py --runs 30 --iters 200 
+✓ Chargé : berlin52.tsp
+✓ Chargé : eil76.tsp
+✓ Chargé : kroA100.tsp
+
+==================================================
+Instance : berlin52  (optimum=7542)
+==================================================
+  AS ... best=7542.0  gap=1.79%  succ=70.0%  t=0.84s
+  AS-Cong(lam=0) ... best=7542.0  gap=1.79%  succ=70.0%  t=1.37s
+  AS-Cong ... best=7547.0  gap=2.34%  succ=50.0%  t=1.38s
+
+==================================================
+Instance : eil76  (optimum=538)
+==================================================
+  AS ... best=548.0  gap=4.44%  succ=3.3%  t=1.78s
+  AS-Cong(lam=0) ... best=548.0  gap=4.44%  succ=3.3%  t=3.11s
+  AS-Cong ... best=561.0  gap=6.10%  succ=0.0%  t=3.13s
+
+==================================================
+Instance : kroA100  (optimum=21282)
+==================================================
+  AS ... best=22094.0  gap=6.78%  succ=0.0%  t=3.27s
+  AS-Cong(lam=0) ... best=22094.0  gap=6.78%  succ=0.0%  t=5.92s
+  AS-Cong ... best=22565.0  gap=8.17%  succ=0.0%  t=5.92s
+
+✓ Résultats → results.csv
+✓ Historiques → histories.pkl  (utilisés par plot_results.py)
+
+C:\Users\rog wephyrus\Desktop\PROJETtd ACO>python plot_results.py 
+Instances : ['berlin52', 'eil76', 'kroA100']
+Algos     : ['AS', 'AS-Cong', 'AS-Cong(lam=0)']
+Génération des courbes dans ./plots/
+
+✓ plots/convergence.png
+✓ plots/gap_boxplot.png
+✓ plots/congestion_entropy.png
+✓ plots/diversity.png
+✓ plots/scalability.png
+
+✓ Toutes les courbes générées dans ./plots/
+
+C:\Users\rog wephyrus\Desktop\PROJETtd ACO>python sensitivity.py berlin52.tsp --runs 30 
+berlin52: AS de référence  gap=1.79%
+  lam=0     T=0.5  gap=3.70%
+  lam=0.25  T=0.5  gap=4.03%
+  lam=0.5   T=0.5  gap=3.47%
+  lam=1     T=0.5  gap=3.29%
+  lam=2     T=0.5  gap=1.86%
+  lam=5     T=0.5  gap=3.19%
+  lam=0     T=1    gap=1.79%
+  lam=0.25  T=1    gap=1.61%
+  lam=0.5   T=1    gap=1.88%
+  lam=1     T=1    gap=2.34%
+  lam=2     T=1    gap=2.86%
+  lam=5     T=1    gap=8.73%
+  lam=0     T=2    gap=35.14%
+  lam=0.25  T=2    gap=35.95%
+  lam=0.5   T=2    gap=36.01%
+  lam=1     T=2    gap=37.86%
+  lam=2     T=2    gap=39.60%
+  lam=5     T=2    gap=44.25%
+  m=13   AS=3.04%  AS-Cong=3.28%
+  m=26   AS=2.48%  AS-Cong=3.21%
+  m=52   AS=1.79%  AS-Cong=2.34%
+  m=104  AS=1.16%  AS-Cong=1.79%
+✓ sensitivity.csv, plots/sensitivity_heatmap.png, plots/sensitivity_m.png
+PS C:\Users\rog wephyrus\Desktop\PROJETtd ACO> 
+python experiments.py --runs 30 --iters 500 --rho 0.5
+✓ Chargé : berlin52.tsp
+✓ Chargé : eil76.tsp
+✓ Chargé : kroA100.tsp
+
+==================================================
+Instance : berlin52  (optimum=7542)
+==================================================
+  AS ... best=7542.0  gap=0.82%  succ=100.0%  t=1.5s
+  AS-Cong(lam=0) ... best=7542.0  gap=0.82%  succ=100.0%  t=2.48s
+  AS-Cong ... best=7547.0  gap=1.13%  succ=90.0%  t=2.48s
+
+
+==================================================
+Instance : eil76  (optimum=538)
+==================================================
+  AS ... best=547.0  gap=3.27%  succ=3.3%  t=3.17s
+  AS-Cong(lam=0) ... best=547.0  gap=3.27%  succ=3.3%  t=5.58s
+  AS-Cong ... best=551.0  gap=4.84%  succ=0.0%  t=5.76s
+  AS-Cong(lam=0) ... best=547.0  gap=3.27%  succ=3.3%  t=5.58s
+  AS-Cong(lam=0) ... best=547.0  gap=3.27%  succ=3.3%  t=5.58s
+  AS-Cong ... best=551.0  gap=4.84%  succ=0.0%  t=5.76s
+  AS-Cong(lam=0) ... best=547.0  gap=3.27%  succ=3.3%  t=5.58s
+  AS-Cong ... best=551.0  gap=4.84%  succ=0.0%  t=5.76s
+
+==================================================
+Instance : kroA100  (optimum=21282)
+==================================================
+  AS ... best=22395.0  gap=6.39%  succ=0.0%  t=6.22s
+  AS-Cong(lam=0) ... best=22395.0  gap=6.39%  succ=0.0%  t=12.56s
+  AS-Cong ... best=22041.0  gap=6.76%  succ=0.0%  t=10.82s
+
+✓ Résultats → results.csv
+✓ Historiques → histories.pkl  (utilisés par plot_results.py)
+PS C:\Users\rog wephyrus\Desktop\PROJETtd ACO>
+Instance : kroA100  (optimum=21282)
+==================================================
+  AS ... best=22395.0  gap=6.39%  succ=0.0%  t=6.22s
+  AS-Cong(lam=0) ... best=22395.0  gap=6.39%  succ=0.0%  t=12.56s
+  AS-Cong ... best=22041.0  gap=6.76%  succ=0.0%  t=10.82s
+
+✓ Résultats → results.csv
+✓ Historiques → histories.pkl  (utilisés par plot_results.py)
+PS C:\Users\rog wephyrus\Desktop\PROJETtd ACO>
+Instance : kroA100  (optimum=21282)
+==================================================
+Instance : kroA100  (optimum=21282)
+==================================================
+  AS ... best=22395.0  gap=6.39%  succ=0.0%  t=6.22s
+Instance : kroA100  (optimum=21282)
+Instance : kroA100  (optimum=21282)
+==================================================
+  AS ... best=22395.0  gap=6.39%  succ=0.0%  t=6.22s
+  AS-Cong(lam=0) ... best=22395.0  gap=6.39%  succ=0.0%  t=12.56s
+Instance : kroA100  (optimum=21282)
+==================================================
+  AS ... best=22395.0  gap=6.39%  succ=0.0%  t=6.22s
+  AS ... best=22395.0  gap=6.39%  succ=0.0%  t=6.22s
+  AS-Cong(lam=0) ... best=22395.0  gap=6.39%  succ=0.0%  t=12.56s
+  AS-Cong ... best=22041.0  gap=6.76%  succ=0.0%  t=10.82s
+
+✓ Résultats → results.csv
+✓ Historiques → histories.pkl  (utilisés par plot_results.py)

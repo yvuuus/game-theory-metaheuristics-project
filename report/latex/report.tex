@@ -1,0 +1,367 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\definecolor{accent}{HTML}{1F5FAD}
+\definecolor{muted}{HTML}{8A8F98}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\pct}{\,\%}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+
+\title{\textbf{Final Report}\\[0.3em]Comparative Study of ACO, PSO and Simulated Annealing\\Hybridized with Game Theory}
+\author{Projet IVM2 2026 --- Th\'eorie des jeux dans une m\'etaheuristique\\Supervisor: Dr Djamila Dahmani}
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Three projects each added a game-theory component to a classical metaheuristic: a congestion game in the Ant System (AS-Cong), replicator dynamics in particle swarm optimization (GT-PSO), and a Nash potential game in simulated annealing (NashSA-dynamic). All three are compared here at the same budget of 50,000 objective evaluations, on three TSPLIB instances and on Rastrigin and Rosenbrock in dimension 30, with 30 runs, Wilcoxon tests and the A12 effect size. \textbf{The method chosen is NashSA-dynamic} (90/100, against 60 for AS-Cong and 53 for GT-PSO): it is the only hybrid competitive on both problem families and its game never makes it worse than its own baseline. The choice comes with one qualification: at equal budget, \textbf{ACO is the best TSP solver}.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction and conclusion}
+
+\textbf{The method chosen is NashSA-dynamic (Simulated Annealing + Nash game), with 90/100 against 60/100 for AS-Cong (ACO) and 53/100 for GT-PSO.} It is the only hybrid that is competitive on both problem families required by the assignment, and its game never makes it worse than its own baseline.
+
+The choice comes with one clear qualification. At the same budget of 50,000 evaluations, \textbf{ACO is the best TSP solver}: it beats the annealing methods significantly on berlin52 and eil76. On kroA100 it ties NashSA-dynamic, and plain annealing beats it. But ACO was tested on the TSP only, and its congestion game does not improve the plain Ant System. GT-PSO is far behind on the TSP, but it is the only hybrid whose game produces significant gains over its own baseline (on Sphere and on Rastrigin in dimension 30).
+
+This report follows the criteria of the assignment: best value, mean, standard deviation, success rate, convergence speed, computation time, Wilcoxon test, sensitivity study, game-specific quantities, and an honest discussion of the cost of hybridization. The three hybrids compared are:
+\begin{itemize}
+  \item \textbf{AS-Cong}: Ant Colony (Ant System) + congestion game with logit response.
+  \item \textbf{GT-PSO}: Particle Swarm + population game driven by replicator dynamics.
+  \item \textbf{NashSA-dynamic}: Simulated Annealing split into $K=4$ players that each control a block of variables and share the same payoff (a potential game), with blocks re-assigned dynamically.
+\end{itemize}
+
+% =====================================================================
+\section{The three hybrids compared (Part B)}
+
+The three projects use three different kinds of game: a congestion game, an evolutionary game, and a non-cooperative game solved for a Nash equilibrium. Table~\ref{tab:models} summarizes the modelling required by Part~B.
+
+\begin{table}[h]
+\centering\small
+\caption{Game models of the three hybrids.}\label{tab:models}
+\begin{tabularx}{\textwidth}{@{}L{2.3cm}YYY@{}}
+\toprule
+\textbf{Element} & \textbf{AS-Cong (ACO)} & \textbf{GT-PSO (PSO)} & \textbf{NashSA-dynamic (SA)} \\
+\midrule
+Base metaheuristic & Ant System ($\alpha=1$, $\beta=3$, $m=n$ ants) & Constriction PSO, 30 particles & Simulated annealing \\
+Game model & Congestion game, logit (quantal) response & Population game, replicator dynamics & Identical-payoff coordination game (exact potential game, $\Phi=-f$), log-linear learning \\
+Players & The $m$ ants & The $N$ particles & $K=4$ annealing players, each controlling a block of the solution \\
+Strategies & Next city $j$ among unvisited ones & EXPLORE / BALANCED / EXPLOIT ($w$, $c_1$, $c_2$, social exemplar) & A move inside its own block (continuous: Gaussian step on one variable; TSP: a 2-opt inversion inside its tour window) \\
+Payoff & $u(i,j)=\ln(\tau^\alpha\eta^\beta)-\lambda\,n(i,j)/m$ & $u=(1-\lambda)\,\delta/\max\delta+\lambda\,\mathbf{1}[\text{new gbest}]\in[0,1]$ & $u_i(s)=-f(s)$ for every player (shared payoff) \\
+Normalization & $n(i,j)/m\in[0,1]$ & By the best progress of the iteration & Decision depends on $\Delta/T_i$ only; $T_0$ calibrated per instance ($0.3\times$ mean $|\Delta|$) \\
+Update rule & $P(j)=\mathrm{softmax}(u/T)$ & $x_s\leftarrow x_s(1+\eta a_s)$, floor $x_{\min}$ & Metropolis $\min(1,e^{-\Delta/T_i})$, random sequential play; blocks re-assigned every $R$ rounds ($R=0$: fixed partition) \\
+What the game changes & The ants' transition rule & Each particle's $(w,c_1,c_2)$ & One walk on the whole solution becomes $K$ walks that share the variables \\
+Setting tested & $\lambda=1$ and $\lambda=0.25$, $T=1$, $\rho=0.5$ & $\eta=0.1$, $x_{\min}=0.15$, $\beta=0.3$, $\lambda=0.5$ & $K=4$, $R=10$ \\
+Extra evaluations & None (heavier computation) & None & None \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+With $\lambda=0$ and $T=1$, AS-Cong reduces exactly to the Ant System (checked: identical results). Likewise, PSO-MIX (frozen strategy proportions) isolates the effect of the game in GT-PSO. In NashSA, the Nash gap is estimated from 5 trial moves per player, so a zero gap is a hint of equilibrium, not a proof.
+
+% =====================================================================
+\section{Protocol and compliance with the assignment (Parts C and E)}
+
+All three methods are compared after the same budget of \textbf{50,000 objective evaluations} per run, on the same instances, with the same metrics and the same statistical tests. One evaluation is one complete solution whose cost is computed: one ant tour, one particle position, one annealing proposal.
+
+\begin{table}[h]
+\centering\small
+\caption{Protocol of each project.}\label{tab:protocol}
+\begin{tabularx}{\textwidth}{@{}L{3.3cm}YYY@{}}
+\toprule
+\textbf{Requirement} & \textbf{AS-Cong (ACO)} & \textbf{GT-PSO (PSO)} & \textbf{NashSA (SA)} \\
+\midrule
+At least two problem families & No: TSP only & Yes: TSP + 4 continuous functions & Yes: TSP + Rastrigin and Rosenbrock \\
+30 independent runs & Yes & Yes & Yes \\
+Baselines compared & AS & PSO, PSO-LDIW, PSO-MIX & SA, SA-indep($K$=4), PT($K$=4), NashSA-fixed, NashSA-adaptT \\
+How the 50,000 budget is reached (TSP) & $n$ ants $\times\lceil 50{,}000/n\rceil$ iterations: 962, 658, 500 & 100,000-evaluation runs, read at 50,000 on the best-so-far curve & 50,000 evaluations \\
+Continuous functions compared & --- & Rastrigin, Rosenbrock, $D=30$ & Rastrigin, Rosenbrock, $D=30$ \\
+Test inside its own project & Wilcoxon signed-rank (paired seeds) & Rank-sum + Holm + A12 & Wilcoxon signed-rank (paired) + Holm \\
+Sensitivity study & $\lambda\times T$, number of ants (berlin52) & $\eta$, $x_{\min}$, $\beta$, $\lambda$, swarm size & $K$, $R$ (5 problems) \\
+Game quantities plotted & Edge congestion, pheromone entropy, diversity & Strategy proportions, payoffs & Nash gap, acceptance rate, temperature multiplier \\
+Modular code (Part C) & aco, game, tsplib, experiments & problems, game, algorithms, experiments & problems, sa\_base, nash\_sa, baselines, stats\_utils, experiments \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Runs added for this comparison.} The first ACO runs stopped at 10,400 to 38,000 evaluations, and PSO had continuous results only in dimension 10. To put the three projects on the same footing, ACO was rerun with its own code at the iteration counts above ($\rho=0.5$, seeds 0--29), and PSO was rerun on Rastrigin and Rosenbrock in dimension 30 with 50,000 evaluations. Simulated annealing needed no rerun.
+
+\paragraph{Comparison tool.} A shared script (\texttt{test.py}) reads each project's raw results and cuts every run at 50,000 evaluations. It reports best, mean, standard deviation, median, gap to the optimum and success rates (gap $\le 2\pct$ and $\le 5\pct$ on the TSP; error $\le 1$ on Rastrigin and $\le 5$ on Rosenbrock). It uses the Wilcoxon--Mann--Whitney rank-sum test between projects (independent seeds) and the Wilcoxon signed-rank test within a project (paired seeds), with Holm correction per instance, $\alpha=0.05$, and the Vargha--Delaney A12 effect size.
+
+\paragraph{Caveat on time.} Run times were measured on different machines, and the annealing runs shared their machine with other processes (the same method varies from 3\,s to 18\,s on eil76). Times are given as orders of magnitude only and are not used to rank the methods.
+
+% =====================================================================
+\section{Head-to-head comparison on the TSP}
+
+At the same budget, the ACO methods are the best TSP solvers on berlin52 and eil76, annealing is best on kroA100, and PSO is far behind everywhere. ACO with $\lambda=0.25$ comes within 2\pct\ of the optimum on every berlin52 run.
+
+\begin{table}[h]
+\centering\small
+\caption{TSP results at 50,000 evaluations (30 runs). Gap = mean gap to the optimum.}\label{tab:tsp}
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+\textbf{Instance} & \textbf{Method} & \textbf{Best} & \textbf{Mean} & \textbf{Std} & \textbf{Median} & \textbf{Gap \%} & \textbf{$\le$2\%} & \textbf{$\le$5\%} \\
+\midrule
+berlin52 & \textbf{AS-Cong ($\lambda$=0.25)} & \textbf{7,542} & \textbf{7,577.8} & 49.2 & 7,548 & \textbf{0.47} & \textbf{100} & \textbf{100} \\
+(7,542) & AS (no game) & \textbf{7,542} & 7,577.9 & \textbf{49.0} & \textbf{7,547} & 0.48 & \textbf{100} & \textbf{100} \\
+ & AS-Cong ($\lambda$=1) & 7,547 & 7,606.2 & 55.1 & 7,583.5 & 0.85 & 93.3 & \textbf{100} \\
+ & SA (no game) & \textbf{7,542} & 7,772.2 & 193.6 & 7,766.5 & 3.05 & 33.3 & 80.0 \\
+ & NashSA-dynamic & \textbf{7,542} & 7,864.5 & 243.1 & 7,832.5 & 4.28 & 26.7 & 63.3 \\
+ & PSO (no game) & 8,430 & 9,935.1 & 605.7 & 9,990 & 31.73 & 0 & 0 \\
+ & GT-PSO & 9,840 & 11,020.7 & 752.7 & 11,112.5 & 46.12 & 0 & 0 \\
+\midrule
+eil76 & \textbf{AS (no game)} & \textbf{547} & \textbf{554.8} & 3.9 & \textbf{555.5} & \textbf{3.13} & \textbf{6.7} & \textbf{100} \\
+(538) & AS-Cong ($\lambda$=0.25) & 551 & 557.5 & \textbf{3.7} & 557 & 3.62 & 0 & \textbf{100} \\
+ & AS-Cong ($\lambda$=1) & 551 & 562.9 & 4.9 & 563.5 & 4.63 & 0 & 56.7 \\
+ & SA (no game) & 554 & 564.5 & 5.3 & 565 & 4.92 & 0 & 43.3 \\
+ & NashSA-dynamic & 553 & 568.1 & 7.3 & 568 & 5.59 & 0 & 30.0 \\
+ & PSO (no game) & 714 & 838.1 & 80.4 & 840.5 & 55.79 & 0 & 0 \\
+ & GT-PSO & 807 & 938.3 & 94.8 & 909.5 & 74.41 & 0 & 0 \\
+\midrule
+kroA100 & \textbf{SA (no game)} & 21,657 & \textbf{22,420.1} & 502.8 & \textbf{22,295.5} & \textbf{5.35} & 3.3 & \textbf{53.3} \\
+(21,282) & NashSA-dynamic & \textbf{21,583} & 22,539.5 & 549.1 & 22,459 & 5.91 & \textbf{6.7} & 33.3 \\
+ & AS-Cong ($\lambda$=0.25) & 22,425 & 22,641.0 & 145.3 & 22,612 & 6.39 & 0 & 0 \\
+ & AS (no game) & 22,395 & 22,642.6 & \textbf{142.9} & 22,648 & 6.39 & 0 & 0 \\
+ & AS-Cong ($\lambda$=1) & 22,041 & 22,721.4 & 280.1 & 22,706 & 6.76 & 0 & 3.3 \\
+ & PSO (no game) & 38,363 & 46,074.4 & 5,120.0 & 45,501.5 & 116.49 & 0 & 0 \\
+ & GT-PSO & 40,995 & 52,097.3 & 5,516.4 & 51,639.5 & 144.80 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.72\textwidth, height=5.2cm,
+  ybar, bar width=11pt,
+  ymin=0, ymax=8,
+  symbolic x coords={berlin52,eil76,kroA100},
+  xtick=data,
+  ylabel={Mean gap to optimum (\%)},
+  legend style={at={(0.5,1.03)}, anchor=south, font=\small, draw=none, legend columns=4, /tikz/every even column/.append style={column sep=6pt}},
+  enlarge x limits=0.22,
+  axis lines*=left, ymajorgrids, grid style={muted!30}
+]
+  \addplot[fill=muted!45, draw=none] coordinates {(berlin52,0.48) (eil76,3.13) (kroA100,6.39)};
+  \addplot[fill=muted!85, draw=none] coordinates {(berlin52,0.47) (eil76,3.62) (kroA100,6.39)};
+  \addplot[fill=accent!45, draw=none] coordinates {(berlin52,3.05) (eil76,4.92) (kroA100,5.35)};
+  \addplot[fill=accent, draw=none] coordinates {(berlin52,4.28) (eil76,5.59) (kroA100,5.91)};
+  \legend{AS, AS-Cong ($\lambda$=0.25), SA, NashSA-dynamic}
+\end{axis}
+\end{tikzpicture}
+\caption{Mean gap to the optimum at 50,000 evaluations. ACO (grey) leads on the two smaller instances; annealing (blue) leads on kroA100. PSO (32--145\%) is off the scale.}\label{fig:tsp}
+\end{figure}
+
+Table~\ref{tab:h2h} gives the head-to-head tests between the three hybrids (rank-sum test, 30 runs vs 30 runs, Holm correction per instance; A12 $>0.5$ means the first method tends to be better). ACO is represented by its best setting, $\lambda=0.25$.
+
+\begin{table}[h]
+\centering\small
+\caption{Head-to-head tests between the hybrids on the TSP.}\label{tab:h2h}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Instance} & \textbf{Comparison} & \textbf{$p$ (Holm)} & \textbf{A12} & \textbf{Verdict ($\alpha=0.05$)} \\
+\midrule
+berlin52 & AS-Cong ($\lambda$=0.25) vs NashSA-dynamic & $4.7\times10^{-5}$ & 0.81 & AS-Cong better \\
+eil76 & AS-Cong ($\lambda$=0.25) vs NashSA-dynamic & $5.7\times10^{-8}$ & 0.91 & AS-Cong better \\
+kroA100 & AS-Cong ($\lambda$=0.25) vs NashSA-dynamic & 0.14 & 0.39 & No significant difference \\
+all 3 & AS-Cong ($\lambda$=0.25) vs GT-PSO & $\le 9.1\times10^{-11}$ & 1.00 & AS-Cong better \\
+all 3 & NashSA-dynamic vs GT-PSO & $\le 9.1\times10^{-11}$ & 1.00 & NashSA-dynamic better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ACO advantage does not grow with size: A12 is 0.81 on berlin52 and 0.91 on eil76, then 0.39 on kroA100, where annealing finds better tours (best 21,583 vs 22,425). On kroA100, plain SA is significantly better than both ACO variants ($p\le 0.025$ after Holm over the seven methods). The ACO tours are also the most consistent: their standard deviation is 3.5 to 5 times smaller than annealing's on berlin52 and kroA100, and 1.4 to 2 times smaller on eil76.
+
+% =====================================================================
+\section{Continuous functions in dimension 30}
+
+The two families split the methods: annealing wins Rastrigin by a factor of about 1,000, while GT-PSO wins Rosenbrock. ACO has no results on this family.
+
+\begin{table}[h]
+\centering\small
+\caption{Continuous functions, $D=30$, 50,000 evaluations (error $f-f^*$, 30 runs).}\label{tab:cont}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Function} & \textbf{Method} & \textbf{Best} & \textbf{Mean} & \textbf{Std} & \textbf{Median} & \textbf{Success} \\
+\midrule
+Rastrigin & \textbf{SA (no game)} & 0.020 & \textbf{0.061} & 0.171 & \textbf{0.029} & \textbf{100\%} \\
+(error $\le 1$) & NashSA-dynamic & 0.020 & 0.062 & 0.181 & \textbf{0.029} & 96.7\% \\
+ & GT-PSO & 24.87 & 58.14 & 21.19 & 53.73 & 0\% \\
+ & PSO (no game) & 38.80 & 76.55 & 19.80 & 78.10 & 0\% \\
+\midrule
+Rosenbrock & \textbf{GT-PSO} & \textbf{0.08} & 26.95 & 24.63 & \textbf{18.98} & 3.3\% \\
+(error $\le 5$) & PSO (no game) & 1.34 & 143.27 & 544.49 & 22.40 & \textbf{6.7\%} \\
+ & SA (no game) & 19.92 & \textbf{24.85} & 2.57 & 26.15 & 0\% \\
+ & NashSA-dynamic & 21.43 & 25.44 & \textbf{2.32} & 25.07 & 0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+NashSA-dynamic beats GT-PSO on Rastrigin ($p=3.0\times10^{-11}$, A12 $=1.00$), and GT-PSO beats NashSA-dynamic on Rosenbrock ($p=6.9\times10^{-4}$, A12 $=0.76$). The Rosenbrock result needs care: GT-PSO has the better median (19.0 vs 25.1) and its best run almost reaches the minimum (0.08), but a few runs end far away, so its mean (27.0) is close to annealing's (25.4) and its spread is 10 times larger. On Rastrigin there is no ambiguity: PSO with or without the game stays above 24 on every run, while annealing ends below 1 on 29 or 30 runs out of 30.
+
+% =====================================================================
+\section{What the game adds to each metaheuristic}
+
+This is the core question of the assignment. Only GT-PSO's game produces significant gains, and only NashSA-dynamic's game never makes things worse.
+
+\begin{table}[h]
+\centering\small
+\caption{Each hybrid against its own baseline (signed-rank test on paired seeds, Holm-corrected, 50,000 evaluations).}\label{tab:contrib}
+\begin{tabularx}{\textwidth}{@{}L{4.4cm}L{1.9cm}YYYL{2.3cm}@{}}
+\toprule
+\textbf{Hybrid vs its baseline} & \textbf{Problems} & \textbf{Better} & \textbf{Equal} & \textbf{Worse} & \textbf{Time overhead} \\
+\midrule
+AS-Cong ($\lambda$=0.25) vs AS & 3 TSP & 0 & 2 (berlin52, kroA100) & 1 (eil76, $p=0.015$) & +31 to +103\% \\
+AS-Cong ($\lambda$=1) vs AS & 3 TSP & 0 & 2 (berlin52, kroA100) & 1 (eil76, $p=3.9\times10^{-5}$) & +31 to +103\% \\
+GT-PSO vs PSO & 3 TSP + 6 cont. & 2 (Sphere D10, Rastrigin D30) & 4 (Ackley D10, Rastrigin D10, Rosenbrock D10, D30) & 3 (all TSP) & $\approx 2\times$ cont.; slightly faster TSP \\
+GT-PSO vs PSO-MIX (game off) & 3 TSP + 6 cont. & 4 (Sphere D10, Rosenbrock D10, D30, Rastrigin D30) & 2 & 3 (all TSP) & --- \\
+NashSA-dynamic vs SA & 3 TSP + 2 cont. & 0 & 5 & 0 & not measurable \\
+NashSA-dynamic vs PT($K$=4) & 3 TSP + 2 cont. & 3 (Rastrigin, Rosenbrock, kroA100) & 2 & 0 & --- \\
+NashSA-dynamic vs NashSA-fixed & 3 TSP + 2 cont. & 3 (all TSP) & 2 & 0 & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}
+  \item \textbf{AS-Cong:} lowering the congestion weight from $\lambda=1$ to $\lambda=0.25$ removes most of the damage (eil76: 557.5 instead of 562.9), but the result only matches the plain Ant System, never beats it. The congestion penalty adds work to every transition of every ant.
+  \item \textbf{GT-PSO:} the game sharply improves exploitation and is the only one with real wins (Sphere D10: $10^{-122}$ vs $10^{-76}$; Rastrigin D30: median 53.7 vs 78.1). On the discrete TSP it converges prematurely and loses to every baseline.
+  \item \textbf{NashSA-dynamic:} re-assigning the blocks dynamically is essential (with fixed blocks: 13,819 vs 7,864 on berlin52). Once dynamic, the game costs nothing in quality and beats Parallel Tempering with the same $K=4$ chains on 3 of 5 problems, but it never beats plain annealing.
+\end{enumerate}
+
+% =====================================================================
+\section{Convergence, game quantities and sensitivity (Part F)}
+
+The game quantities explain the results: GT-PSO locks into EXPLOIT mode, NashSA-dynamic keeps its search moving, and AS-Cong depends entirely on its temperature $T$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/pso_strategies_berlin52.png}\\[0.4em]
+\includegraphics[width=0.95\textwidth]{figures/sa_game_berlin52.png}
+\caption{Game quantities on berlin52. \emph{Top}, GT-PSO: EXPLOIT rises from 0.33 to $\approx0.68$ within 50 iterations and stays frozen, while EXPLORE and BALANCED stick to the floor $x_{\min}\approx0.16$. \emph{Bottom}, NashSA: the Nash gap drops to $\approx0$; the acceptance rate decays from 0.30 to $\approx0.03$ when blocks are reshuffled, but collapses to 0 by $\approx15{,}000$ evaluations with fixed blocks.}\label{fig:game}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\caption{Convergence, cost and sensitivity.}\label{tab:sens}
+\begin{tabularx}{\textwidth}{@{}L{2.5cm}YYY@{}}
+\toprule
+\textbf{Criterion} & \textbf{AS-Cong (ACO)} & \textbf{GT-PSO (PSO)} & \textbf{NashSA-dynamic (SA)} \\
+\midrule
+Convergence (TSP) & 17--23 iterations (under 2,500 evaluations) to come within 5\% of the final value; within 1\% after 118--266 iterations, vs 151--156 for plain AS & Fastest on continuous problems (3,664--6,630 evaluations to the target in D10); stalls early on the TSP & Almost identical to plain SA; reaches the 5\% threshold after 23,684 (berlin52) and 47,500 (kroA100) evaluations, vs 19,708 and 47,938 for SA \\
+Time per run at 50,000 evaluations & 4.6--12.1\,s ($\lambda$=0.25) vs 3.5--6.4\,s for AS, same machine & 0.2--0.5\,s continuous, 9--25\,s TSP & 11--20\,s on average, very noisy \\
+Game quantities & Edge congestion falls by 14--25\%, but tour quality does not follow & EXPLOIT dominates and freezes & Nash gap $\to 0$; acceptance stays alive only with reshuffled blocks \\
+Most sensitive parameter & $T$: at $T=2$ the gap jumps to 35--44\% whatever $\lambda$ & Swarm size (berlin52: 78.5\% gap with 10 particles, 30.7\% with 80) & $R$: $R=0$ gives 13,997 on berlin52 and 47,004 on kroA100 \\
+Robust region & $T=1$, $\lambda\le0.5$ (1.6--1.9\% gap on berlin52) & None: results improve when the game is damped ($\eta=0.01$, $x_{\min}=0.3$) & $R$ from 1 to 50; $K=1$ to 4 \\
+Warning sign & Strong $\lambda\times T$ coupling & Rastrigin D10: 10.5 at $\eta=1$ vs 4.4 at $\eta=0.01$ & $K=8$ degrades the TSP (kroA100: 26,168 vs 23,083) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/aco_sensitivity_heatmap.png}
+\caption{ACO sensitivity to the congestion weight $\lambda$ and the temperature $T$ (berlin52, mean gap \%). $T$ dominates; $\lambda=0.25$, $T=1$ is the best setting.}\label{fig:aco}
+\end{figure}
+
+GT-PSO's sensitivity is the most telling result: reducing the game's influence improves the method, which shows the replicator dynamics, as parameterized, are too aggressive. NashSA's is the most reassuring: once the game is active ($R\ge1$), the method is insensitive to its setting.
+
+% =====================================================================
+\section{Choosing the best method}
+
+\textbf{The method chosen is NashSA-dynamic, scoring 90/100 against 60/100 for AS-Cong and 53/100 for GT-PSO.} Each criterion comes from the assignment; each method gets 3 (best), 2 or 1 points on it, and the total is scaled to 100. Computation time is left out as a criterion because the annealing timings are too noisy to compare.
+
+\begin{table}[h]
+\centering\small
+\caption{Multi-criteria grid.}\label{tab:grid}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}Yccc@{}}
+\toprule
+\textbf{Criterion (weight)} & \textbf{What is measured} & \textbf{AS-Cong} & \textbf{GT-PSO} & \textbf{NashSA} \\
+\midrule
+TSP quality (30\%) & Mean, std, success, Wilcoxon at 50,000 evaluations & 3 & 1 & 2 \\
+Scalability (10\%) & Result on kroA100, the largest instance & 2 & 1 & 3 \\
+Second problem family (15\%) & Rastrigin and Rosenbrock D30 & 1 & 2 & 3 \\
+Protocol compliance (10\%) & Two families, 30 runs, tests, sensitivity & 1 & 3 & 3 \\
+Real contribution of the game (25\%) & Wins and losses vs its own baseline & 1 & 2 & 3 \\
+Robustness to parameters (10\%) & Sensitivity study & 2 & 1 & 3 \\
+\midrule
+\textbf{Score / 100} & & \textbf{60} & \textbf{53} & \textbf{\color{accent}90} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On the second family, NashSA-dynamic gets 3 because its Rastrigin win is overwhelming (0.06 vs 58), while GT-PSO's Rosenbrock win is narrower (median 19 vs 25, with a similar mean). On the game's contribution, NashSA-dynamic gets 3 for never losing to its baseline, GT-PSO 2 for real wins offset by three TSP losses, and AS-Cong 1 for no win and one loss.
+
+\paragraph{How robust is the verdict?} With 50\% on TSP quality and only 5\% on the game's contribution, NashSA-dynamic still leads (83 vs 73 for AS-Cong and 47 for GT-PSO). ACO would come first only if TSP quality counted for about 70\% and the second family and the game's contribution were almost ignored (then 83 vs 77).
+
+\paragraph{Why NashSA-dynamic rather than AS-Cong,} even though AS-Cong is the better TSP solver:
+\begin{itemize}
+  \item it is good on both families required by the assignment, while ACO was only tested on the TSP;
+  \item it holds up on the largest instance: on kroA100 it ties AS-Cong ($p=0.14$) and finds the best tour of all hybrids (21,583, 1.4\% above the optimum);
+  \item its game never hurts (0 losses in 5 against plain SA), whereas AS-Cong loses to plain AS on eil76 and costs up to twice the time;
+  \item it is robust: any $R$ between 1 and 50 gives the same result.
+\end{itemize}
+
+The price: NashSA-dynamic does not statistically beat plain simulated annealing, and plain AS beats it on two of the three TSP instances. Its merit is being the hybrid that stays competitive everywhere at no cost, not a clear improvement over the best classical methods.
+
+% =====================================================================
+\section{Honest discussion and limitations}
+
+Game theory helps when it allocates effort that the metaheuristic handles poorly on its own; it hurts when it disturbs a mechanism that already worked. In this study, the strongest results on the TSP come from the plain Ant System, and the strongest on Rastrigin from plain annealing.
+
+\begin{table}[h]
+\centering\small
+\caption{When the game helps, does not help, or costs too much.}\label{tab:honest}
+\begin{tabularx}{\textwidth}{@{}L{2.6cm}YYY@{}}
+\toprule
+\textbf{Hybrid} & \textbf{The game helps} & \textbf{The game does not help} & \textbf{The game costs too much} \\
+\midrule
+AS-Cong & Never significantly; $\lambda=0.25$ only matches plain AS & berlin52 and kroA100 (ties) & eil76 (loses to AS), +31--103\% time; a badly chosen $T$ ruins the method \\
+GT-PSO & Sphere D10 and Rastrigin D30; beats annealing on Rosenbrock D30 & Ackley, Rastrigin D10, Rosenbrock vs plain PSO & On the TSP, where it loses to every baseline \\
+NashSA-dynamic & Against Parallel Tempering and against fixed blocks & Against plain SA (tied everywhere) & Only if $R=0$ or $K=8$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Limitations of this study.}
+\begin{enumerate}
+  \item \textbf{ACO covers one family only.} Its project has no continuous results, which weighs heavily in the final score. A second family (for example the knapsack problem) could change the ranking.
+  \item \textbf{Run times are not comparable.} They come from different machines, and the annealing runs shared theirs with other processes.
+  \item \textbf{The PSO encoding for the TSP is weak even without the game} (31.7\% gap on berlin52), so the TSP results judge the encoding as much as the game.
+  \item \textbf{Sensitivity runs use smaller budgets.} In the annealing project, the $K$ and $R$ sweeps give different values from the main study for the same setting (8,093 vs 7,864 on berlin52), so they compare only with each other.
+  \item \textbf{ACO and PSO series were rerun for this comparison} with each project's own code (ACO at 962, 658 and 500 iterations; PSO in dimension 30), so they differ slightly from the figures in those projects' reports.
+\end{enumerate}
+
+Two experiments would strengthen the conclusion: test ACO on a second problem family, and add the same 2-opt local search to all three methods on the TSP.
+
+% =====================================================================
+\section*{Sources}
+{\sloppy
+\begin{itemize}
+  \item Assignment: Projet IVM2 2026, ``Th\'eorie des jeux dans une M\'etaheuristique'', Dr Djamila Dahmani.
+  \item ACO: \texttt{aco.py}, \texttt{game.py}, \texttt{experiments.py}, \texttt{sensitivity.csv} and plots of the PROJETtd\_ACO project; 50,000-evaluation rerun with its own code (seeds 0--29, $\rho=0.5$).
+  \item PSO: \texttt{results/*.npz}, \texttt{report\_outputs/tests.csv} and \texttt{results\_sensitivity/} of the psogt\_project; dimension-30 rerun with its own \texttt{run\_experiments.py}.
+  \item Simulated annealing: \texttt{raw.csv}, \texttt{summary.csv}, \texttt{wilcoxon.csv}, \texttt{sensitivity.csv} and the project report ``recuit simul\'e Nash multi-joueurs''.
+  \item Cross-project comparison: \texttt{test.py}, applied to the raw results of the three projects at 50,000 evaluations.
+\end{itemize}
+}
+
+\end{document}

@@ -1,0 +1,12 @@
+instance,method_a,method_b,test,p,p_holm,a12,verdict
+berlin52,AS-Cong(lam=0.25),GT-PSO,rank-sum,2.7582047644004383e-11,8.274614293201315e-11,1.0,AS-Cong(lam=0.25) better
+berlin52,AS-Cong(lam=0.25),NashSA-dynamic,rank-sum,4.67747446531873e-05,4.67747446531873e-05,0.8055555555555556,AS-Cong(lam=0.25) better
+berlin52,GT-PSO,NashSA-dynamic,rank-sum,2.95425994015416e-11,8.274614293201315e-11,0.0,NashSA-dynamic better
+eil76,AS-Cong(lam=0.25),GT-PSO,rank-sum,2.8502041586280532e-11,8.55061247588416e-11,1.0,AS-Cong(lam=0.25) better
+eil76,AS-Cong(lam=0.25),NashSA-dynamic,rank-sum,5.681955787354227e-08,5.681955787354227e-08,0.9077777777777778,AS-Cong(lam=0.25) better
+eil76,GT-PSO,NashSA-dynamic,rank-sum,2.98034208171797e-11,8.55061247588416e-11,0.0,NashSA-dynamic better
+kroA100,AS-Cong(lam=0.25),GT-PSO,rank-sum,3.0122956066832855e-11,9.036886820049856e-11,1.0,AS-Cong(lam=0.25) better
+kroA100,AS-Cong(lam=0.25),NashSA-dynamic,rank-sum,0.14324847211730327,0.14324847211730327,0.3894444444444444,no significant difference
+kroA100,GT-PSO,NashSA-dynamic,rank-sum,3.0179667984904466e-11,9.036886820049856e-11,0.0,NashSA-dynamic better
+rastrigin30,GT-PSO,NashSA-dynamic,rank-sum,3.019859359162157e-11,3.019859359162157e-11,0.0,NashSA-dynamic better
+rosenbrock30,GT-PSO,NashSA-dynamic,rank-sum,0.0006912516925845257,0.0006912516925845257,0.7555555555555555,GT-PSO better

@@ -1,0 +1,5 @@
+numpy>=1.21
+scipy>=1.7
+matplotlib>=3.5
+# optional: interactive ant animation in 01_aco/visualizer.py
+pygame>=2.1

@@ -1,0 +1,4 @@
+method,instances,avg_rank
+AS-Cong(lam=0.25),3,1.3333333333333333
+NashSA-dynamic,3,1.6666666666666667
+GT-PSO,3,3.0
