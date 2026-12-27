@@ -27,7 +27,7 @@ Mean results at 50,000 evaluations (30 runs):
 | NashSA-dynamic | 7,864.5 | 568.1 | 22,539.5 | 0.062 | 25.44 |
 | SA (no game) | 7,772.2 | 564.5 | **22,420.1** | **0.061** | **24.85** |
 
-Full results, statistical tests and discussion: **[`report/final_report.pdf`](report/final_report.pdf)** · presentation: **[`slides/slides.pdf`](slides/slides.pdf)**.
+Full results, statistical tests and discussion: **[`report/final_report.pdf`](report/final_report.pdf)**.
 
 ## Repository structure
 
@@ -40,9 +40,6 @@ Full results, statistical tests and discussion: **[`report/final_report.pdf`](re
 │   └── project_reports/          the individual report of each project (Parts A–F)
 ├── report/
 │   ├── final_report.pdf          final comparative report
-│   └── latex/                    LaTeX source + figures
-├── slides/
-│   ├── slides.pdf                presentation (Beamer)
 │   └── latex/                    LaTeX source + figures
 ├── 01_aco/                       Ant System + congestion game (TSP)
 │   ├── aco.py, game.py, tsplib.py, experiments.py, sensitivity.py, plot_results.py, visualizer.py
